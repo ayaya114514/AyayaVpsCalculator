@@ -2,12 +2,12 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta
       name="description"
       content="AyayaVpsCalculator：使用最新在线汇率计算 VPS 剩余时间、剩余价值与出让溢价。"
     />
-    <meta name="theme-color" content="#111318" />
+    <meta name="theme-color" content="#141928" />
     <title>AyayaVpsCalculator</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./styles.css" />
@@ -16,7 +16,7 @@
   </head>
   <body>
     <main class="page-shell">
-      <div class="page-intro">
+      <header class="page-intro">
         <h1 id="page-title">
           <img class="brand-mark" src="./favicon.svg" alt="" width="40" height="40" />
           <span>AyayaVpsCalculator</span>
@@ -25,22 +25,22 @@
           <span class="status-dot status-dot--loading"></span>
           <span>正在连接汇率服务</span>
         </div>
-      </div>
+      </header>
 
-      <section class="calculator-grid" aria-label="AyayaVpsCalculator">
-        <form class="panel form-panel" id="calculator-form">
+      <div class="calculator-grid">
+        <form class="panel" id="calculator-form" aria-labelledby="form-title">
           <div class="panel-heading">
-            <h2>计算信息</h2>
+            <h2 id="form-title">计算信息</h2>
             <button class="text-button" id="reset-button" type="button">清空</button>
           </div>
 
           <div class="price-grid">
-            <div class="field price-field price-field--purchase">
+            <div class="field">
               <div class="field-label-row">
-                <span>购买 / 续费价格</span>
+                <label for="purchase-amount">购买 / 续费价格</label>
               </div>
               <div class="money-input">
-                <span class="money-symbol" id="purchase-symbol">$</span>
+                <span class="money-symbol" id="purchase-symbol" aria-hidden="true">$</span>
                 <input
                   id="purchase-amount"
                   name="purchaseAmount"
@@ -55,16 +55,16 @@
               </div>
             </div>
 
-            <div class="field price-field price-field--transfer">
+            <div class="field">
               <div class="field-label-row">
-                <span id="transfer-label">出让价格</span>
+                <label id="transfer-label" for="transfer-amount">出让价格</label>
                 <div class="mode-switch" role="group" aria-label="出让金额模式">
                   <label><input type="radio" name="transferMode" value="transfer" checked /><span>出价</span></label>
                   <label><input type="radio" name="transferMode" value="premium" /><span>溢价</span></label>
                 </div>
               </div>
               <div class="money-input">
-                <span class="money-symbol" id="transfer-symbol">¥</span>
+                <span class="money-symbol" id="transfer-symbol" aria-hidden="true">¥</span>
                 <input
                   id="transfer-amount"
                   name="transferAmount"
@@ -91,7 +91,7 @@
             </div>
           </fieldset>
 
-          <div class="form-grid form-grid--two">
+          <div class="form-grid">
             <label class="field">
               <span>本周期开始日期</span>
               <input id="purchase-date" name="purchaseDate" type="date" required />
@@ -119,12 +119,12 @@
             <div class="result-highlight-grid">
               <div class="result-card result-card--value">
                 <p class="result-kicker">当前剩余价值</p>
-                <h3 id="remaining-value">—</h3>
+                <p class="metric-value" id="remaining-value">—</p>
                 <p class="sub-value" id="original-remaining-value"></p>
               </div>
-              <div class="result-card result-card--days">
+              <div class="result-card">
                 <p class="result-kicker">剩余时间</p>
-                <p class="days-value"><strong id="remaining-days">0</strong><span> 天</span></p>
+                <p class="metric-value"><strong id="remaining-days">0</strong><span class="metric-unit"> 天</span></p>
               </div>
             </div>
 
@@ -140,10 +140,10 @@
             </div>
 
             <dl class="result-list">
-              <div class="result-info-card result-info-card--purchase"><dt>购买 / 续费价格</dt><dd id="result-purchase-price">—</dd></div>
-              <div class="result-info-card result-info-card--period"><dt>计费周期</dt><dd id="result-billing-cycle">—</dd></div>
-              <div class="result-info-card result-info-card--transfer" id="transfer-price-row" hidden><dt>预计出让价格</dt><dd id="result-transfer-price">—</dd></div>
-              <div class="result-info-card result-info-card--premium" id="premium-row" hidden><dt>溢价 / 亏损</dt><dd id="result-premium">—</dd></div>
+              <div class="result-info-card"><dt>购买 / 续费价格</dt><dd id="result-purchase-price">—</dd></div>
+              <div class="result-info-card"><dt>计费周期</dt><dd id="result-billing-cycle">—</dd></div>
+              <div class="result-info-card" id="transfer-price-row" hidden><dt>预计出让价格</dt><dd id="result-transfer-price">—</dd></div>
+              <div class="result-info-card" id="premium-row" hidden><dt>溢价 / 亏损</dt><dd id="result-premium">—</dd></div>
             </dl>
 
             <div class="rate-card">
@@ -152,7 +152,7 @@
                 <strong id="rate-pair">—</strong>
                 <small id="rate-time">—</small>
               </div>
-              <button id="refresh-rates" type="button" aria-label="刷新汇率">刷新</button>
+              <button class="secondary-button" id="refresh-rates" type="button" aria-label="刷新汇率">刷新</button>
             </div>
 
             <div class="result-actions">
@@ -160,7 +160,7 @@
             </div>
           </div>
         </aside>
-      </section>
+      </div>
     </main>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
