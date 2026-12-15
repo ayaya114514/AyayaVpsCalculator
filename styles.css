@@ -35,18 +35,26 @@ body {
   background: var(--background);
 }
 
+/* Wallpaper source: https://www.entergram.co.jp/higurashihou/origin.html */
 body::before {
+  --wallpaper-scale: 4;
+  --wallpaper: url("./wallpaper.webp");
   position: fixed;
   z-index: -1;
-  inset: -32px;
+  inset: calc(50% - (50% + 32px) / var(--wallpaper-scale));
+  transform: scale(var(--wallpaper-scale));
   background:
-    linear-gradient(180deg, hsl(224 30% 11% / 0.04), var(--background)),
-    radial-gradient(ellipse at 68% 7%, #31566d 0%, transparent 58%),
-    radial-gradient(ellipse at 15% 29%, #334655 0%, transparent 64%),
-    radial-gradient(ellipse at 94% 52%, #333b61 0%, transparent 51%);
-  filter: blur(clamp(16px, 3vmin, 30px));
+    linear-gradient(180deg, hsl(224 30% 11% / 0.68), hsl(224 30% 11% / 0.78)),
+    var(--wallpaper) center 28% / cover no-repeat;
   pointer-events: none;
   content: "";
+}
+
+@media (orientation: portrait) {
+  body::before {
+    --wallpaper: url("./wallpaper-portrait.webp");
+    background-position: center;
+  }
 }
 
 button,
@@ -79,31 +87,9 @@ select,
 
 .page-intro {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.75rem 1.25rem;
-  margin-bottom: clamp(1.5rem, 4vw, 2.75rem);
+  justify-content: flex-end;
+  margin-bottom: clamp(1rem, 3vw, 1.5rem);
   text-shadow: 0 1px 3px hsl(var(--recessed) / 0.65);
-}
-
-.page-intro h1 {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-  margin: 0;
-  font-size: clamp(1.5rem, 4.3vw, 2.75rem);
-  font-weight: 650;
-  letter-spacing: -0.035em;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-
-.brand-mark {
-  width: clamp(2.125rem, 5vw, 2.75rem);
-  height: auto;
-  flex: none;
 }
 
 .rate-status {
@@ -153,16 +139,8 @@ select,
   padding: clamp(1.125rem, 4vw, 2rem);
   border: 1px solid var(--border);
   border-radius: var(--panel-radius);
-  background-color: hsl(var(--recessed) / 0.76);
+  background-color: hsl(var(--recessed) / 0.51);
   box-shadow: 0 16px 48px hsl(var(--recessed) / 0.28);
-}
-
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .panel {
-    background-color: hsl(var(--recessed) / 0.51);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-  }
 }
 
 .panel-heading {
@@ -173,7 +151,7 @@ select,
   margin-bottom: clamp(1.25rem, 3vw, 1.75rem);
 }
 
-.panel-heading h2 {
+.panel-heading :is(h1, h2) {
   margin: 0;
   font-size: clamp(1.125rem, 2.5vw, 1.375rem);
   font-weight: 650;
@@ -206,12 +184,6 @@ select,
 .field > span,
 .field legend {
   margin-bottom: 0.5rem;
-}
-
-.field small {
-  color: var(--subtle);
-  font-size: 0.75rem;
-  font-weight: 400;
 }
 
 .field-label-row {
@@ -251,10 +223,24 @@ select,
 }
 
 .money-input {
+  position: relative;
   display: grid;
   grid-template-columns: clamp(2.125rem, 7vw, 2.625rem) minmax(0, 1fr)
-    clamp(var(--currency-min-width, 7.5rem), 36%, 9.75rem);
+    clamp(var(--currency-min-width, 9rem), 36%, 10rem);
   align-items: stretch;
+}
+
+.money-input::after {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 0.875rem;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-80%) rotate(45deg);
+  pointer-events: none;
+  content: "";
 }
 
 .money-symbol {
@@ -276,6 +262,16 @@ select,
   background: transparent;
 }
 
+.field > input[aria-invalid="true"],
+.money-input:has(input[aria-invalid="true"]) {
+  border-color: var(--danger);
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+
+.field input[aria-invalid="true"]:focus-visible {
+  outline-color: var(--danger);
+}
+
 .money-input :is(input, select):focus-visible {
   outline-offset: -3px;
 }
@@ -284,12 +280,9 @@ select,
   padding: 0 0.625rem;
 }
 
-.money-input input::placeholder {
-  color: var(--subtle);
-}
-
 .money-input select {
-  padding: 0 0.375rem 0 0.625rem;
+  appearance: none;
+  padding: 0 1.625rem 0 0.625rem;
   border-inline-start: 1px solid var(--border);
   border-start-end-radius: calc(var(--control-radius) - 1px);
   border-end-end-radius: calc(var(--control-radius) - 1px);
@@ -318,7 +311,7 @@ input::-webkit-inner-spin-button {
 
 .segmented {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.375rem;
 }
 
@@ -648,14 +641,6 @@ input::-webkit-inner-spin-button {
   flex: none;
 }
 
-.result-actions {
-  margin-top: 0.75rem;
-}
-
-.result-actions .secondary-button {
-  width: 100%;
-}
-
 .toast {
   position: fixed;
   z-index: 1;
@@ -686,8 +671,7 @@ input::-webkit-inner-spin-button {
 
 @media (max-width: 620px) {
   .page-intro {
-    flex-direction: column;
-    align-items: flex-start;
+    justify-content: flex-start;
   }
 
   .form-grid,
@@ -701,7 +685,7 @@ input::-webkit-inner-spin-button {
   }
 
   .segmented {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .mode-switch span {
@@ -709,7 +693,7 @@ input::-webkit-inner-spin-button {
   }
 
   .money-input {
-    --currency-min-width: 8.25rem;
+    --currency-min-width: 9.875rem;
   }
 
   .money-input select {
@@ -726,8 +710,6 @@ input::-webkit-inner-spin-button {
 @media (prefers-reduced-transparency: reduce) {
   .panel {
     background-color: hsl(var(--recessed) / 0.96);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
 }
 

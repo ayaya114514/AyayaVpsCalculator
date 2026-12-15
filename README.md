@@ -29,6 +29,6 @@ npm test
 
 1. 将项目 push 到 GitHub repository 的 `main` branch。
 2. 在 repository 的 **Settings → Pages → Build and deployment** 中选择 **GitHub Actions**。
-3. `.github/workflows/deploy.yml` 会在每次 push 后先运行 `npm test`，再只发布站点文件（`index.html`、`app.js`、`calculator.js`、`styles.css`、`favicon.svg`）。
+3. `.github/workflows/deploy.yml` 会在每次 push 后先运行 `npm test`，再发布 HTML、JavaScript、CSS、图标和壁纸。
 
 项目使用相对路径，可直接部署到 `https://<username>.github.io/<repository>/` 子路径。

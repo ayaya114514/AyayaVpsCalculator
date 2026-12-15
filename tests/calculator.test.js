@@ -22,6 +22,14 @@ test("adds billing months and clamps month-end dates", () => {
   assert.equal(addMonthsClamped("2026-12-15", 3), "2027-03-15");
 });
 
+test("subtracts billing months across year boundaries and clamps short months", () => {
+  assert.equal(addMonthsClamped("2026-03-31", -1), "2026-02-28");
+  assert.equal(addMonthsClamped("2024-03-31", -1), "2024-02-29");
+  assert.equal(addMonthsClamped("2027-03-15", -3), "2026-12-15");
+  assert.equal(addMonthsClamped("0100-01-31", -1), "0099-12-31");
+  assert.equal(addMonthsClamped("0001-01-31", -1), "");
+});
+
 test("calculates remaining days and prorated value", () => {
   const result = calculateRemainingValue({
     amount: 120,

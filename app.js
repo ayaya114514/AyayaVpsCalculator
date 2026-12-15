@@ -48,13 +48,14 @@ const state = {
   rateDate: FALLBACK_RATE_DATE,
   rateProvider: "builtin",
   rateSource: RATE_PROVIDERS.builtin.name,
+  billingDateAnchor: "purchaseDate",
   isLoadingRates: false,
   lastCalculation: null,
-  isStale: false,
 };
 
 const elements = {};
 let toastTimer;
+let fieldShake;
 
 document.addEventListener("DOMContentLoaded", init);
 
@@ -79,9 +80,7 @@ function init() {
   });
 
   populateCurrencyOptions();
-  refreshDateLimits();
-  elements.purchaseDate.value = getLocalDateString(new Date());
-  updateExpiryDate();
+  resetBillingDates();
   updateSymbols();
   bindEvents();
   loadExchangeRates();
@@ -89,13 +88,21 @@ function init() {
 
 function bindEvents() {
   elements.form.addEventListener("submit", handleSubmit);
+  elements.form.noValidate = true;
+  elements.form.addEventListener("input", (event) => {
+    if (event.target.hasAttribute("aria-invalid")) updateValidationFeedback();
+  });
   document.querySelector("#reset-button").addEventListener("click", resetForm);
-  document.querySelector("#copy-button").addEventListener("click", copyMarkdown);
   elements.refreshRates.addEventListener("click", () => loadExchangeRates(true));
 
-  elements.purchaseDate.addEventListener("focus", refreshDateLimits);
-  elements.purchaseDate.addEventListener("change", updateExpiryDate);
-  document.querySelectorAll('input[name="billingCycle"]').forEach((input) => input.addEventListener("change", updateExpiryDate));
+  for (const dateField of [elements.purchaseDate, elements.expiryDate]) {
+    dateField.addEventListener("focus", refreshDateLimits);
+    dateField.addEventListener("change", () => {
+      state.billingDateAnchor = dateField.name;
+      updateBillingDates();
+    });
+  }
+  document.querySelectorAll('input[name="billingCycle"]').forEach((input) => input.addEventListener("change", updateBillingDates));
   elements.purchaseCurrency.addEventListener("change", updateSymbols);
   elements.targetCurrency.addEventListener("change", updateSymbols);
   document.querySelectorAll('input[name="transferMode"]').forEach((input) => input.addEventListener("change", syncTransferMode));
@@ -125,21 +132,73 @@ function updateSymbols() {
 function syncTransferMode() {
   const isPremium = getTransferMode() === "premium";
   elements.transferLabel.textContent = isPremium ? "溢价金额" : "出让价格";
-  elements.transferAmount.placeholder = isPremium ? "增加的金额" : "选填";
 }
 
 function refreshDateLimits() {
   elements.purchaseDate.max = getLocalDateString(new Date());
 }
 
-function getAutoExpiryDate() {
-  if (!elements.purchaseDate.value) return "";
-  return addMonthsClamped(elements.purchaseDate.value, getBillingMonths());
+function resetBillingDates() {
+  state.billingDateAnchor = "purchaseDate";
+  elements.purchaseDate.value = getLocalDateString(new Date());
+  updateBillingDates();
 }
 
-function updateExpiryDate() {
-  const expiry = getAutoExpiryDate();
-  if (expiry) elements.expiryDate.value = expiry;
+function updateBillingDates() {
+  refreshDateLimits();
+  const fromPurchase = state.billingDateAnchor === "purchaseDate";
+  const source = elements[state.billingDateAnchor];
+  const target = fromPurchase ? elements.expiryDate : elements.purchaseDate;
+  const offset = getBillingMonths() * (fromPurchase ? 1 : -1);
+  target.value = isDateString(source.value) ? addMonthsClamped(source.value, offset) : "";
+  updateValidationFeedback();
+}
+
+function getBillingDateMessage() {
+  if (elements.purchaseDate.validity.rangeOverflow) {
+    return "本周期开始日期不能晚于今天，请调整日期或续费周期";
+  }
+  if (elements[state.billingDateAnchor].value && (!elements.purchaseDate.value || !elements.expiryDate.value)) {
+    return "推算日期超出可用范围，请调整日期或续费周期";
+  }
+  return "";
+}
+
+function getFieldMessage(field) {
+  if (field === elements.purchaseDate && field.validity.rangeOverflow) return getBillingDateMessage();
+  const label = field.labels?.[0]?.textContent.trim();
+  if (field.validity.valueMissing && label) return `请填写${label}`;
+  return field.validationMessage;
+}
+
+function updateValidationFeedback() {
+  for (const field of elements.form.querySelectorAll('[aria-invalid="true"]:valid')) {
+    field.removeAttribute("aria-invalid");
+  }
+  const firstInvalid = elements.form.querySelector('[aria-invalid="true"]');
+  const message = firstInvalid ? getFieldMessage(firstInvalid) : getBillingDateMessage();
+  if (elements.formMessage.textContent !== message) elements.formMessage.textContent = message;
+}
+
+function validateForm() {
+  refreshDateLimits();
+  const invalidFields = Array.from(elements.form.elements).filter((field) => field.willValidate && !field.validity.valid);
+  invalidFields.forEach((field) => field.setAttribute("aria-invalid", "true"));
+  updateValidationFeedback();
+
+  const firstInvalid = invalidFields[0];
+  if (!firstInvalid) return true;
+
+  firstInvalid.focus();
+  fieldShake?.cancel();
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const frame = firstInvalid.closest(".money-input") ?? firstInvalid;
+    fieldShake = frame.animate(
+      [0, -4, 4, -3, 3, 0].map((offset) => ({ transform: `translateX(${offset}px)` })),
+      { duration: 280, easing: "ease-in-out" },
+    );
+  }
+  return false;
 }
 
 async function loadExchangeRates(force = false) {
@@ -259,6 +318,7 @@ function writeRateCache(data) {
 
 function handleSubmit(event) {
   event.preventDefault();
+  if (!validateForm()) return;
   elements.formMessage.textContent = "";
   try {
     const purchaseCurrency = elements.purchaseCurrency.value;
@@ -290,7 +350,6 @@ function handleSubmit(event) {
 function renderResult(result) {
   const { amount, value, convertedValue, ratio, remainingDays, totalDays, purchaseCurrency, targetCurrency } = result;
   const months = getBillingMonths();
-  const isAutoExpiry = elements.expiryDate.value === getAutoExpiryDate();
   const transferAmount = elements.transferAmount.value === "" ? null : Number(elements.transferAmount.value);
 
   document.querySelector("#remaining-value").textContent = formatCurrency(convertedValue, targetCurrency);
@@ -301,7 +360,7 @@ function renderResult(result) {
   document.querySelector("#period-start").textContent = formatShortDate(elements.purchaseDate.value);
   document.querySelector("#period-end").textContent = formatShortDate(elements.expiryDate.value);
   document.querySelector("#result-purchase-price").textContent = formatCurrency(amount, purchaseCurrency);
-  document.querySelector("#result-billing-cycle").textContent = `${isAutoExpiry ? BILLING_LABELS[months] : "自定义"} · ${totalDays} 天`;
+  document.querySelector("#result-billing-cycle").textContent = `${BILLING_LABELS[months]} · ${totalDays} 天`;
 
   const transferRow = document.querySelector("#transfer-price-row");
   const premiumRow = document.querySelector("#premium-row");
@@ -327,7 +386,6 @@ function renderResult(result) {
   elements.resultState.textContent = "已计算";
   elements.resultState.className = "result-state result-state--ready";
   state.lastCalculation = result;
-  state.isStale = false;
 
   if (window.matchMedia("(max-width: 900px)").matches) {
     elements.resultPanel.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -344,60 +402,26 @@ function getPairRate(from, to) {
 
 function markResultStale() {
   if (!state.lastCalculation) return;
-  state.isStale = true;
   elements.resultState.textContent = "待重新计算";
   elements.resultState.className = "result-state result-state--stale";
 }
 
 function resetForm() {
   elements.form.reset();
+  fieldShake?.cancel();
+  for (const field of elements.form.querySelectorAll('[aria-invalid="true"]')) {
+    field.removeAttribute("aria-invalid");
+  }
   elements.purchaseCurrency.value = "USD";
   elements.targetCurrency.value = "CNY";
-  refreshDateLimits();
-  elements.purchaseDate.value = getLocalDateString(new Date());
-  updateExpiryDate();
+  resetBillingDates();
   updateSymbols();
   syncTransferMode();
-  elements.formMessage.textContent = "";
   elements.resultPanel.hidden = true;
   elements.resultState.textContent = "等待输入";
   elements.resultState.className = "result-state";
   state.lastCalculation = null;
-  state.isStale = false;
   showToast("已清空输入");
-}
-
-async function copyMarkdown() {
-  const calculation = state.lastCalculation;
-  if (!calculation) return;
-  if (state.isStale) {
-    showToast("结果待重新计算，请先计算再复制");
-    return;
-  }
-
-  const rows = Array.from(document.querySelectorAll("#result-panel .result-list div:not([hidden])")).map((row) => {
-    const label = row.querySelector("dt").textContent;
-    const value = row.querySelector("dd").textContent;
-    return `| ${label} | ${value} |`;
-  });
-  const markdown = [
-    "### VPS 剩余价值",
-    "",
-    "| 项目 | 结果 |",
-    "| --- | --- |",
-    `| 当前剩余价值 | ${document.querySelector("#remaining-value").textContent} |`,
-    `| 剩余时间 | ${calculation.remainingDays} 天 |`,
-    ...rows,
-    `| 换算汇率 | ${document.querySelector("#rate-pair").textContent} |`,
-    `| 汇率日期 | ${calculation.rateDate}（${calculation.rateSource}） |`,
-  ].join("\n");
-
-  try {
-    await navigator.clipboard.writeText(markdown);
-    showToast("Markdown 已复制");
-  } catch {
-    showToast("复制失败，请检查浏览器权限");
-  }
 }
 
 function getBillingMonths() {

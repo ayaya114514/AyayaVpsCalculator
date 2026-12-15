@@ -10,17 +10,13 @@
     <meta name="theme-color" content="#141928" />
     <title>AyayaVpsCalculator</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./styles.css" />
-    <script defer src="./calculator.js"></script>
-    <script defer src="./app.js"></script>
+    <link rel="stylesheet" href="./styles.css?v=1759c05e41e6" />
+    <script defer src="./calculator.js?v=27d8bffcedf2"></script>
+    <script defer src="./app.js?v=417f09b5c4cd"></script>
   </head>
   <body>
     <main class="page-shell">
       <header class="page-intro">
-        <h1 id="page-title">
-          <img class="brand-mark" src="./favicon.svg" alt="" width="40" height="40" />
-          <span>AyayaVpsCalculator</span>
-        </h1>
         <div class="rate-status" id="rate-status" aria-live="polite">
           <span class="status-dot status-dot--loading"></span>
           <span>正在连接汇率服务</span>
@@ -30,7 +26,7 @@
       <div class="calculator-grid">
         <form class="panel" id="calculator-form" aria-labelledby="form-title">
           <div class="panel-heading">
-            <h2 id="form-title">计算信息</h2>
+            <h1 id="form-title">计算信息</h1>
             <button class="text-button" id="reset-button" type="button">清空</button>
           </div>
 
@@ -48,7 +44,6 @@
                   min="0.01"
                   step="0.01"
                   inputmode="decimal"
-                  placeholder="100.00"
                   required
                 />
                 <select id="purchase-currency" name="purchaseCurrency" aria-label="购买价格币种"></select>
@@ -72,7 +67,6 @@
                   min="0"
                   step="0.01"
                   inputmode="decimal"
-                  placeholder="选填"
                 />
                 <select id="target-currency" name="targetCurrency" aria-label="结果与出让价格币种"></select>
               </div>
@@ -86,8 +80,6 @@
               <label><input type="radio" name="billingCycle" value="3" /><span>季付</span></label>
               <label><input type="radio" name="billingCycle" value="6" /><span>半年付</span></label>
               <label><input type="radio" name="billingCycle" value="12" checked /><span>年付</span></label>
-              <label><input type="radio" name="billingCycle" value="24" /><span>两年付</span></label>
-              <label><input type="radio" name="billingCycle" value="36" /><span>三年付</span></label>
             </div>
           </fieldset>
 
@@ -97,7 +89,7 @@
               <input id="purchase-date" name="purchaseDate" type="date" required />
             </label>
             <label class="field">
-              <span>到期日期 <small>自动填写，可修改</small></span>
+              <span>到期日期</span>
               <input id="expiry-date" name="expiryDate" type="date" required />
             </label>
           </div>
@@ -153,10 +145,6 @@
                 <small id="rate-time">—</small>
               </div>
               <button class="secondary-button" id="refresh-rates" type="button" aria-label="刷新汇率">刷新</button>
-            </div>
-
-            <div class="result-actions">
-              <button class="secondary-button" id="copy-button" type="button">复制 Markdown</button>
             </div>
           </div>
         </aside>

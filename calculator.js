@@ -22,8 +22,6 @@
     3: "季付",
     6: "半年付",
     12: "年付",
-    24: "两年付",
-    36: "三年付",
   };
 
   function parseDateParts(dateString) {
@@ -33,21 +31,29 @@
   }
 
   function formatDateInput(year, month, day) {
-    return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  }
+
+  function makeUtcDate(year, monthIndex, day) {
+    // setUTCFullYear preserves years below 100 as entered.
+    const date = new Date(0);
+    date.setUTCFullYear(year, monthIndex, day);
+    return date;
   }
 
   function addMonthsClamped(dateString, monthsToAdd) {
     const { year, month, day } = parseDateParts(dateString);
     const targetIndex = year * 12 + (month - 1) + Number(monthsToAdd);
     const targetYear = Math.floor(targetIndex / 12);
+    if (targetYear < 1 || targetYear > 9999) return "";
     const targetMonthIndex = targetIndex % 12;
-    const lastDay = new Date(Date.UTC(targetYear, targetMonthIndex + 1, 0)).getUTCDate();
+    const lastDay = makeUtcDate(targetYear, targetMonthIndex + 1, 0).getUTCDate();
     return formatDateInput(targetYear, targetMonthIndex + 1, Math.min(day, lastDay));
   }
 
   function toEpochDay(dateString) {
     const { year, month, day } = parseDateParts(dateString);
-    return Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
+    return Math.floor(makeUtcDate(year, month - 1, day).getTime() / 86_400_000);
   }
 
   function calculateRemainingValue({ amount, startDate, expiryDate, today }) {
